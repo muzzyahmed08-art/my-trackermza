@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; form-action 'none'; base-uri 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Monthly expense tracker</title>
+<meta name="claude:search" content="A phone-friendly monthly expense tracker in rand. Record income and expenses, set category budgets and see what is left each month. Entries are saved in the browser and can be backed up as text.">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef3f1;--card:#fff;--ink:#14302b;--mute:#55706a;--line:#cfdcd8;--main:#0f6b5c;--on:#fff;--over:#b3261e;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1d1a;--card:#172925;--ink:#e6f0ed;--mute:#9bb5ae;--line:#2c443e;--main:#5cc7b0;--on:#08201b;--over:#ff8a80}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1d1a;--card:#172925;--ink:#e6f0ed;--mute:#9bb5ae;--line:#2c443e;--main:#5cc7b0;--on:#08201b;--over:#ff8a80}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main{max-width:30rem;margin:auto;padding:1rem}
+nav,.row{display:flex;gap:.5rem;align-items:center;justify-content:space-between}
+h1{font-size:1.1rem;margin:0}
+h2{font-size:1rem;margin:1.5rem 0 .5rem}
+#left{font-size:2.8rem;font-weight:800;font-variant-numeric:tabular-nums;margin:.5rem 0 0;overflow-wrap:anywhere}
+p{margin:.25rem 0;color:var(--mute)}
+section,details{background:var(--card);border-radius:.75rem;padding:.75rem;margin-top:.75rem}
+input,select,button,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:.5rem;padding:.65rem;width:100%;min-width:0}
+button{width:auto;cursor:pointer}
+.go{background:var(--main);color:var(--on);border:0;width:100%;font-weight:700;margin-top:.5rem}
+form>*{margin-top:.5rem}
+.bar{height:.5rem;background:var(--line);border-radius:1rem;overflow:hidden;margin:.25rem 0 .75rem}
+.bar i{display:block;height:100%;background:var(--main)}
+.over{color:var(--over)!important}.bar i.over{background:var(--over)}
+li{display:flex;gap:.5rem;align-items:center;border-bottom:1px solid var(--line);padding:.5rem 0}
+li span{flex:1;overflow-wrap:anywhere}ul{list-style:none;margin:0;padding:0}
+summary{cursor:pointer;font-weight:600}label{display:block;margin-top:.5rem}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+body{font-family:Sora,system-ui,sans-serif;font-size:15px}
+.hero{background:radial-gradient(circle at 90% 0,#1f9d82,transparent 55%),linear-gradient(150deg,#123c5a,#0a2233);border-radius:1.5rem;padding:1.25rem;margin-top:.75rem;text-align:center;box-shadow:0 12px 28px #0a223355}
+.hero p{color:#d5e8ee;font-size:.85rem}
+#left{color:#ffd57a;font-size:2.6rem}#left.over{color:#ffb4a9!important}
+.meter{height:.75rem;background:#ffffff2b;border-radius:1rem;overflow:hidden;margin:.75rem 0 .25rem}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4fe0b5,#ffd57a);transition:width .5s}
+section,details{border:1px solid var(--line);border-radius:1.25rem;padding:1rem}
+#fixed{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+#fixed label{margin:0;display:flex;flex-direction:column;justify-content:space-between;gap:.3rem;font-size:.8rem;font-weight:600}
+#fixed label:first-child{grid-column:1/-1;color:var(--main)}
+input,select,textarea{background:var(--bg);border-radius:.75rem}
+button{border-radius:2rem;min-width:2.75rem}
+.go{background:linear-gradient(90deg,#0f6b5c,#17557a);color:#fff;padding:.85rem}
+.bar{height:.7rem}.bar i{background:linear-gradient(90deg,#1f9d82,#e6ac3c)}.bar i.over{background:var(--over)}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
+#lock{position:fixed;inset:0;background:var(--bg);z-index:9;padding:4rem 1.5rem;overflow:auto}#lock form{max-width:22rem;margin:auto}
+</style>
+</head>
+<body>
+<div id="lock"><form id="unlock"><h1 id="lt">Enter your passcode</h1><p id="lh"></p>
+<input id="p1" type="password" placeholder="Passcode" aria-label="Passcode" required>
+<input id="p2" type="password" placeholder="Repeat passcode" aria-label="Repeat passcode" hidden>
+<button class="go">Unlock</button><p id="le" class="over" role="alert"></p></form></div>
+<main inert>
+<nav><button id="prev" aria-label="Previous month">‹</button><h1 id="title"></h1><button id="next" aria-label="Next month">›</button></nav>
+<div class="hero">
+<div id="left"></div>
+<p id="sum"></p>
+<div class="meter"><i id="used"></i></div>
+<p id="pct"></p>
+</div>
+<p id="warn" class="over" role="alert"></p>
+<section>
+<h2 style="margin-top:0">This month’s amounts</h2>
+<div id="fixed"></div>
+</section>
+<h2>Add income or another expense</h2>
+<section>
+<form id="add">
+<div class="row"><select id="type" aria-label="Type"><option value="out">Expense</option><option value="in">Income</option></select><input id="amt" inputmode="decimal" placeholder="Amount (R)" aria-label="Amount in rand" required></div>
+<select id="cat" aria-label="Category"></select>
+<input id="note" placeholder="Note (optional)" aria-label="Note">
+<input id="date" type="date" aria-label="Date" required>
+<button class="go">Add entry</button>
+</form>
+</section>
+<h2>Spending by category</h2>
+<div id="cats"></div>
+<h2>Entries</h2>
+<ul id="list"></ul>
+<details><summary>Set monthly budgets</summary><div id="budgets"></div></details>
+<details><summary>Back up or restore</summary>
+<p>Copy this text somewhere safe. To restore, paste a backup here and tap Restore.</p>
+<textarea id="bk" rows="4" aria-label="Backup text"></textarea>
+<div class="row"><button id="copy">Copy backup</button><button id="restore">Restore</button></div>
+<p id="msg" role="status"></p>
+</details>
+</main>
+<script>
+const $=id=>document.getElementById(id),FIXED=['Levies','Rates','Maid','Cell phone','Tasmia','Medical aid','Petrol','Groceries','Home instalment','Charity: Pak','Charity: Masjid','Charity: Other','Savings/investments','TSA Eesa','MZA Expenses'],CATS=[...FIXED,'Rent or bond','Utilities and airtime','Transport','Debit orders','Eating out','Health','Savings','Other'],KEY='expenses-v1';
+let data={items:[],budgets:{}};
+const valid=d=>d&&Array.isArray(d.items)&&d.budgets&&d.items.every(i=>i&&typeof i.date=='string'&&Number.isFinite(i.amt));
+const ENC='expenses-enc',T=new TextEncoder(),b64=u=>btoa(Array.from(new Uint8Array(u),c=>String.fromCharCode(c)).join('')),un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let key,salt,pass,queue=Promise.resolve(),stored=null;
+try{stored=localStorage.getItem(ENC)}catch(e){}
+const derive=async(p,s)=>crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:600000,hash:'SHA-256'},await crypto.subtle.importKey('raw',T.encode(p),'PBKDF2',false,['deriveKey']),{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+async function seal(){const iv=crypto.getRandomValues(new Uint8Array(12));return JSON.stringify({salt:b64(salt),iv:b64(iv),data:b64(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,T.encode(JSON.stringify(data))))})}
+async function open_(text,p){const o=JSON.parse(text),s=un(o.salt),k=await derive(p,s),d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un(o.iv)},k,un(o.data))));if(!valid(d))throw 0;return{d,k,s}}
+if(!stored){$('lt').textContent='Create a passcode';$('lh').textContent='Use at least 8 characters. If you forget it, your entries can’t be recovered.';$('p2').hidden=false;$('p2').required=true}
+$('unlock').onsubmit=async e=>{e.preventDefault();const p=$('p1').value;$('le').textContent='';
+try{if(stored){const r=await open_(stored,p);data=r.d;key=r.k;salt=r.s}else{if(p.length<8||p!==$('p2').value){$('le').textContent='Use 8 or more characters, typed the same twice.';return}salt=crypto.getRandomValues(new Uint8Array(16));key=await derive(p,salt);save()}}catch(x){$('le').textContent='Wrong passcode.';return}
+pass=p;$('p1').value=$('p2').value='';$('lock').hidden=true;document.querySelector('main').inert=false;budgets();render()};
+let away=0;document.addEventListener('visibilitychange',()=>{if(document.hidden)away=Date.now();else if(away&&Date.now()-away>60000)location.reload()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+function save(){queue=queue.then(async()=>{try{localStorage.setItem(ENC,await seal());$('warn').textContent=''}catch(e){$('warn').textContent='This browser can’t save. Copy a backup before closing.'}})}
+const pad=n=>String(n).padStart(2,'0'),now=new Date(),today=`${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+let month=today.slice(0,7);
+const R=n=>(n<0?'−':'')+'R'+Math.abs(n).toLocaleString('en-ZA',{minimumFractionDigits:2,maximumFractionDigits:2});
+const num=s=>{s=s.replace(/[R\s]/gi,'');s=/,\d{1,2}$/.test(s)?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,'');return Number(s)};
+function el(t,text,cls){const e=document.createElement(t);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+const ICONS={Salary:'💰',Levies:'🏢',Rates:'🏛️',Maid:'🧹','Cell phone':'📱','Medical aid':'🩺',Petrol:'⛽',Groceries:'🛒','Home instalment':'🏠','Charity: Pak':'🤲','Charity: Masjid':'🕌','Charity: Other':'💝','Savings/investments':'📈'};
+const BOXES=['Salary',...FIXED],boxes=BOXES.map(c=>{const l=el('label',(ICONS[c]||'💸')+' '+(c=='Salary'?'Salary (income)':c)),i=el('input');i.inputMode='decimal';i.placeholder='R0,00';l.append(i);$('fixed').append(l);
+i.onchange=()=>{const raw=i.value.trim(),v=Math.round(num(raw)*100)/100;
+if(raw&&!(v>=0)){$('warn').textContent=c+': enter a number, such as 850.';i.scrollIntoView({block:'center'});alertBox(i);return}
+i.setCustomValidity('');$('warn').textContent='';
+data.items=data.items.filter(z=>!(z.fixed&&z.cat==c&&z.date.startsWith(month)));
+if(v>0)data.items.push({type:c=='Salary'?'in':'out',amt:v,cat:c,note:'monthly amount',date:month+'-01',fixed:true});
+save();render()};
+return i});
+function alertBox(i){i.setCustomValidity('Enter a number');i.reportValidity()}
+function render(){
+boxes.forEach((b,n)=>{const z=data.items.find(z=>z.fixed&&z.cat==BOXES[n]&&z.date.startsWith(month));b.value=z?z.amt:'';b.setCustomValidity('')});
+const [y,m]=month.split('-').map(Number);
+$('title').textContent=new Date(y,m-1,1).toLocaleDateString('en-ZA',{month:'long',year:'numeric'});
+const items=data.items.filter(i=>i.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date));
+const total=t=>items.filter(i=>i.type==t).reduce((s,i)=>s+Math.round(i.amt*100),0)/100;
+const inn=total('in'),out=total('out');
+$('left').textContent=R(inn-out);$('left').className=inn<out?'over':'';
+$('sum').textContent=`Left this month. Income ${R(inn)}, spent ${R(out)}.`;
+const used=inn?out/inn*100:0;$('used').style.width=Math.min(100,used)+'%';
+$('pct').textContent=inn?Math.round(used)+'% of income used':'Add your salary to see how much you’ve used.';
+$('cats').replaceChildren();
+CATS.forEach(c=>{const s=items.filter(i=>i.type=='out'&&i.cat==c).reduce((a,i)=>a+i.amt,0),b=data.budgets[c]||0;if(!s&&!b)return;
+const over=b&&s>b+.001,row=el('div',null,'row'),bar=el('div',null,'bar'),f=el('i',null,over?'over':'');
+row.append(el('span',c),el('span',b?`${R(s)} of ${R(b)}${over?', over':''}`:R(s),over?'over':''));
+f.style.width=Math.min(100,b?s/b*100:out?s/out*100:0)+'%';bar.append(f);$('cats').append(row,bar)});
+if(!$('cats').children.length)$('cats').append(el('p','Add an expense or set a budget to see it here.'));
+$('list').replaceChildren(...items.map(i=>{const li=el('li'),x=el('button','Delete');
+li.append(el('span',`${i.date.slice(8)}: ${i.cat}${i.note?', '+i.note:''}`),el('strong',(i.type=='in'?'+':'')+R(i.amt)),x);
+x.onclick=()=>{if(x.textContent=='Delete'){x.textContent='Confirm';return}data.items=data.items.filter(z=>z!==i);save();render()};return li}));
+if(!items.length)$('list').append(el('li','No entries for this month yet.'));
+}
+function cats(){$('cat').replaceChildren(...($('type').value=='in'?['Salary','Other income']:CATS).map(c=>el('option',c)))}
+function budgets(){$('budgets').replaceChildren(...CATS.map(c=>{const l=el('label',c),i=el('input');i.inputMode='decimal';i.value=data.budgets[c]||'';
+i.onchange=()=>{const v=num(i.value);if(v>0)data.budgets[c]=v;else delete data.budgets[c];i.value=data.budgets[c]||'';save();render()};l.append(i);return l}))}
+function shift(n){const [y,m]=month.split('-').map(Number),d=new Date(y,m-1+n,1);month=`${d.getFullYear()}-${pad(d.getMonth()+1)}`;render()}
+$('prev').onclick=()=>shift(-1);$('next').onclick=()=>shift(1);$('type').onchange=cats;
+$('add').onsubmit=e=>{e.preventDefault();const a=Math.round(num($('amt').value)*100)/100;
+if(!(a>0)){$('warn').textContent='Enter an amount above zero, such as 149,99.';return}
+data.items.push({type:$('type').value,amt:a,cat:$('cat').value,note:$('note').value.trim(),date:$('date').value});
+month=$('date').value.slice(0,7);$('amt').value=$('note').value='';save();render()};
+$('copy').onclick=async()=>{$('bk').value=await seal();try{await navigator.clipboard.writeText($('bk').value);$('msg').textContent='Encrypted backup copied.'}catch(e){$('bk').select();$('msg').textContent='Press and hold the text to copy it.'}};
+$('restore').onclick=async()=>{try{let d=JSON.parse($('bk').value);if(d.salt)d=(await open_($('bk').value,pass)).d;if(!valid(d))throw 0;data=d;save();budgets();render();$('msg').textContent='Backup restored.'}catch(e){$('msg').textContent='Couldn’t restore. Paste the whole text; an encrypted backup needs the same passcode.'}};
+$('date').value=today;cats();budgets();render();
+</script>
+</body>
+</html>
